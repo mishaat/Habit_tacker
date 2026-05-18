@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="mb-4 text-info">📓 Дневник мыслей</h2>
+<div class="card p-4 mb-4">
+    <h5 class="text-white mb-3">✏️ Новая запись</h5>
+    <form action="{{ url_for('notes_page') }}" method="POST">
+        <div class="mb-3">
+            <textarea name="text" class="form-control bg-dark text-white border-secondary" rows="3" placeholder="О чем ты думаешь?" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-info text-white border-0">Сохранить запись</button>
+    </form>
+</div>
+<div class="row">
+    {% for note in notes %}
+    <div class="col-12 mb-3">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between border-secondary text-white-50">
+                <span>📅 {{ note.created_at.strftime('%d.%m.%Y') }}</span>
+                <span>Запись #{{ note.id }}</span>
+            </div>
+            <div class="card-body">
+                <p class="card-text fs-5 text-white">{{ note.text }}</p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

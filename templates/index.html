@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card p-3 border-0 shadow" style="background: linear-gradient(45deg, #004e92, #000428);">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-white-50 small m-0">🌍 ЛОКАЦИЯ: {{ weather.city }}</h6>
+                    <h1 class="display-5 fw-bold m-0">{{ weather.temp }}°C</h1>
+                </div>
+                <button class="btn btn-outline-light rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#cityModal">Сменить город</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 text-center border-success">
+            <h6 class="text-white-50 small">🏆 ВСЕГО БАЛЛОВ</h6>
+            <h1 class="text-success fw-bold">{{ total }} 💎</h1>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center border-info">
+            <h6 class="text-white-50 small">📅 СЕГОДНЯ</h6>
+            <h1 class="text-info fw-bold">{{ today_pts }} 💎</h1>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center border-danger">
+            <h6 class="text-white-50 small">🔥 ЛУЧШИЙ СТРИК</h6>
+            <h1 style="color: #ff4500 !important;">
+                {% set max_streak = 0 %}
+                {% for h in habits %}{% if h.streak > max_streak %}{% set max_streak = h.streak %}{% endif %}{% endfor %}
+                {{ max_streak }} дн.
+            </h1>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-7">
+        <div class="card p-3 h-100">
+            <h5 class="mb-3 text-white">📈 Прогресс недели</h5>
+            <canvas id="statsChart" style="max-height: 200px;"></canvas>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card p-3 mb-3 text-center">
+            <h6 class="text-white mb-2">🗓️ {{ month_name }} (Heatmap)</h6>
+            <div class="d-flex flex-wrap gap-1 justify-content-center">
+                {% for day in calendar_grid %}
+                <div class="rounded-1" 
+                     style="width: 25px; height: 25px; font-size: 9px; display: flex; align-items: center; justify-content: center;
+                            background-color: {% if day.intensity == 0 %}#262626{% elif day.intensity == 1 %}#0e4429{% elif day.intensity == 2 %}#006d32{% elif day.intensity == 3 %}#26a641{% else %}#39d353{% endif %};
+                            color: {% if day.intensity > 2 %}black{% else %}white{% endif %};" 
+                     title="Выполнено: {{ day.intensity }}">
+                    {{ day.day }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="card p-3 text-center">
+            <h6 class="text-white mb-2">🏆 Награды</h6>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                {% for b in badges %}
+                <div class="p-1 text-center rounded {% if b.unlocked %}bg-dark border border-warning{% else %}opacity-25{% endif %}" 
+                     style="width: 60px;" title="{{ b.desc }}">
+                    <div style="font-size: 20px;">{{ b.icon }}</div>
+                    <small style="font-size: 8px; display: block; color: white;">{{ b.name }}</small>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4 class="mb-3 text-white">📋 Твои привычки:</h4>
+<div class="row">
+    {% for item in habits %}
+    <div class="col-md-6 mb-3">
+        <div class="list-group-item d-flex justify-content-between align-items-center p-3 shadow-sm" style="background: #222; border: 1px solid #444; border-radius: 12px;">
+            <div>
+                <span class="fs-5 fw-bold text-white">{{ item.obj.name }}</span>
+                {% if item.streak > 1 %}
+                    <span class="ms-2" style="color: #ff4500 !important; font-weight: bold;">🔥 {{ item.streak }}</span>
+                {% endif %}
+                <div class="small {% if item.obj.habit_type == 'good' %}text-success{% else %}text-danger{% endif %} fw-bold">
+                    {{ item.obj.points }} баллов
+                </div>
+            </div>
+            <div>
+                {% if item.is_done %}
+                    <a href="{{ url_for('toggle_habit', habit_id=item.obj.id) }}" class="btn btn-sm btn-outline-light">↩️</a>
+                {% else %}
+                    <a href="{{ url_for('toggle_habit', habit_id=item.obj.id) }}" class="btn btn-sm {% if item.obj.habit_type == 'good' %}btn-success{% else %}btn-danger{% endif %}">
+                        {{ '✓' if item.obj.habit_type == 'good' else '😔' }}
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="modal fade" id="cityModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary text-white">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Сменить локацию</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('set_city') }}" method="POST">
+                <div class="modal-body">
+                    <input type="text" name="city_name" class="form-control bg-dark text-white border-secondary" placeholder="Город (напр. Сочи)" required>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="submit" class="btn btn-info text-white rounded-pill">Обновить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+const ctx = document.getElementById('statsChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: {{ labels|tojson }},
+        datasets: [{
+            label: 'Баллы',
+            data: {{ values|tojson }},
+            borderColor: '#00BFFF',
+            tension: 0.3,
+            fill: true,
+            backgroundColor: 'rgba(0, 191, 255, 0.1)'
+        }]
+    },
+    options: {
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { ticks: { color: '#fff' }, grid: { color: '#333' } },
+            x: { ticks: { color: '#fff' }, grid: { color: '#333' } }
+        }
+    }
+});
+</script>
+{% endblock %}
